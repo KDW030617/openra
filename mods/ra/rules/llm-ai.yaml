@@ -5,17 +5,26 @@ Player:
 	ModularBot@LlmDeepSeek:
 		Name: bot-llm-deepseek.name
 		Type: llm-deepseek
+	ModularBot@LlmLocalSwarm:
+		Name: bot-llm-local-swarm.name
+		Type: llm-local-swarm
 	GrantConditionOnBotOwner@llm-glm:
 		Condition: enable-llm-glm
 		Bots: llm-glm
 	GrantConditionOnBotOwner@llm-deepseek:
 		Condition: enable-llm-deepseek
 		Bots: llm-deepseek
+	GrantConditionOnBotOwner@llm-local-swarm:
+		Condition: enable-llm-local-swarm
+		Bots: llm-local-swarm
 	LlmBridgeBotModule@llm-glm:
 		RequiresCondition: enable-llm-glm
 		Port: 7701
 	LlmBridgeBotModule@llm-deepseek:
 		RequiresCondition: enable-llm-deepseek
 		Port: 7702
+	LlmBridgeBotModule@llm-local-swarm:
+		RequiresCondition: enable-llm-local-swarm
+		Port: 7703
 	HarvesterBotModule@llm:
-		RequiresCondition: enable-llm-glm || enable-llm-deepseek
+		RequiresCondition: enable-llm-glm || enable-llm-deepseek || enable-llm-local-swarm

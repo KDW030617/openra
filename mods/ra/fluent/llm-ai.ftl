@@ -4,3 +4,6 @@ bot-llm-glm =
 
 bot-llm-deepseek =
     .name = DeepSeek (LLM)
+
+bot-llm-local-swarm =
+    .name = Local Swarm (LLM)

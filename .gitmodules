@@ -1,0 +1,4 @@
+[submodule "llm-arena"]
+	path = llm-arena
+	url = https://github.com/KDW030617/openra-lab-test10.git
+	branch = main
