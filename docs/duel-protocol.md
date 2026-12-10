@@ -95,6 +95,8 @@ dotnet bin/OpenRA.dll Game.Mod=ra Game.Platform=Null "Engine.EngineDir=$PWD" "En
 
 The bridge runs in scripted launch mode, which requires at least one of `Launch.Episodes`, `Launch.ResultFile`, or `Launch.MaxTicks`. Choose `external` for the slot that the trainer will control and use `duel-auto` for the arena's autonomous opponent. With `Launch.Episodes=2 Launch.Seed=123`, OpenRA uses seeds 123 and 124. Batch results append one JSON object per episode to the result file. A run without `Launch.Episodes` writes one JSON object and replaces that result file. The optional trace appends `worldTick,syncHash` rows without a header or episode column. The world tick restarts for each episode. Compare traces from clean output files with the same build, map, settings, seeds, and sequence of accepted actions. External policy randomness and wall-clock timings are outside engine determinism. Use a fresh process or a distinct output path per concurrent run. Give each process its own support directory and policy port.
 
+To watch a match later, add `Launch.RecordReplay=<file>.orarep` to a single local match (no `Launch.Episodes` above 1). The engine records the match through the local server as a normal replay and moves it to that path when the match ends. Recording only observes the order stream, so results, sync hashes, and accepted actions are unchanged. Open the file with the same engine build, for example with `Launch.Replay=<file>.orarep`; the client must have the played map installed.
+
 | Environment variable | Meaning | Default |
 | --- | --- | --- |
 | `OPENRA_POLICY_PORT_Multi0`, `OPENRA_POLICY_PORT_Multi1` | Trainer port for that map slot | `OPENRA_POLICY_PORT` |

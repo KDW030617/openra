@@ -61,6 +61,9 @@ namespace OpenRA
 		[Desc("Append the world tick and sync hash to a CSV file after each match tick.")]
 		public string SyncTrace;
 
+		[Desc("Record a single local scripted match as a replay and move it to this file when the match ends.")]
+		public string RecordReplay;
+
 		public LaunchArguments(Arguments args)
 		{
 			if (args == null)
@@ -87,6 +90,9 @@ namespace OpenRA
 				if (!string.IsNullOrEmpty(Benchmark))
 					throw new ArgumentException("Launch.Episodes cannot be combined with Launch.Benchmark.");
 			}
+
+			if (!string.IsNullOrEmpty(RecordReplay) && (string.IsNullOrEmpty(Map) || Episodes > 1))
+				throw new ArgumentException("Launch.RecordReplay requires Launch.Map and a single local match.");
 		}
 
 		public ConnectionTarget GetConnectEndPoint()

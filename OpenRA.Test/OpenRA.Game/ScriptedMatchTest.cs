@@ -38,6 +38,16 @@ namespace OpenRA.Test
 			Assert.That(exception.Message, Does.Contain(error));
 		}
 
+		[Test]
+		public void RecordReplayRequiresSingleLocalMatch()
+		{
+			var options = new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.Episodes=1", "Launch.Seed=1", "Launch.RecordReplay=a.orarep"));
+			Assert.That(options.RecordReplay, Is.EqualTo("a.orarep"));
+			Assert.Throws<ArgumentException>(() => new LaunchArguments(new Arguments("Launch.RecordReplay=a.orarep")));
+			Assert.Throws<ArgumentException>(() =>
+				new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.Episodes=2", "Launch.Seed=1", "Launch.RecordReplay=a.orarep")));
+		}
+
 		[TestCase("Multi1:rush", "Invalid bot slot")]
 		[TestCase("Multi0:unknown", "Unknown bot type")]
 		[TestCase("Multi0:rush,Multi0:rush", "Invalid bot slot")]
