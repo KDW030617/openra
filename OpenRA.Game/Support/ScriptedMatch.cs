@@ -106,7 +106,8 @@ namespace OpenRA
 				Cancelled = stats?.Cancelled.ToArray() ?? [],
 				Pending = stats?.Pending.ToArray() ?? [],
 				FogAudit = stats?.FogAudit,
-				TokenAudit = stats?.TokenAudit
+				TokenAudit = stats?.TokenAudit,
+				FinalState = stats?.FinalState
 			};
 		}
 

@@ -215,9 +215,28 @@ namespace OpenRA.Test
 		[TestCase(false, "--generate-league-map", "1", "out", "--duel=1")]
 		[TestCase(false, "--generate-league-map", "1", "out", "--dual")]
 		[TestCase(false, "--generate-league-map", "1", "out", "--size=0")]
+		[TestCase(true, "--generate-league-map", "1", "out", "--duel", "--terrain-set=water-free")]
+		[TestCase(false, "--generate-league-map", "1", "out", "--terrain-set=wet")]
+		[TestCase(false, "--generate-league-map", "1", "out", "--terrain-set=")]
+		[TestCase(false, "--generate-league-map", "1", "out", "--terrain-set")]
 		public void ValidatesArguments(bool valid, params string[] args)
 		{
 			Assert.That(Command().ValidateArguments(args), Is.EqualTo(valid));
+		}
+
+		static string TerrainType(string terrainSet, int seed) =>
+			(string)CommandType.GetMethod("TerrainType", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, [terrainSet, seed]);
+
+		[TestCase(0, "Plains")]
+		[TestCase(5, "Mountains")]
+		[TestCase(55708000, "Rocky")]
+		[TestCase(-1, "Mountains")]
+		[TestCase(-6, "Plains")]
+		[TestCase(int.MinValue, "Rocky")]
+		public void WaterFreeTerrainFollowsSeed(int seed, string expected)
+		{
+			Assert.That(TerrainType("water-free", seed), Is.EqualTo(expected));
+			Assert.That(TerrainType(null, seed), Is.Null);
 		}
 	}
 }
