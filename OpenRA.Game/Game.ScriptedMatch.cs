@@ -36,7 +36,7 @@ namespace OpenRA
 
 		public static void SetScriptedSpectatorSpeed(World world, int speed)
 		{
-			if (speed is not (1 or 2 or 4 or 8 or 20 or 40))
+			if (speed is not (1 or 2 or 4 or 8 or 16 or 20 or 40 or 1000))
 				throw new ArgumentOutOfRangeException(nameof(speed));
 
 			if (HasScriptedSpectatorControls(world))
@@ -91,7 +91,9 @@ namespace OpenRA
 			var match = scriptedMatch;
 			match.Begin();
 			match.CancelLobbySetup = StartLocalLobby(match.Map, match.Orders, match.Seed,
-				recordReplay: match.Launch.Episodes == null, mapStatusCache: match.MapStatusCache);
+				recordReplay: match.Launch.Episodes == null && match.ReplayName == null, mapStatusCache: match.MapStatusCache);
+			if (match.ReplayName != null && OrderManager.Connection is NetworkConnection connection)
+				connection.StartRecording(() => match.ReplayName);
 			if (match.Launch.SpectatorControls)
 				match.SpectatorOrderManager = OrderManager;
 		}
@@ -136,6 +138,14 @@ namespace OpenRA
 			{
 				match.Dispose();
 				OrderManager?.Dispose();
+				try
+				{
+					match.SaveReplay();
+				}
+				catch (Exception e)
+				{
+					Log.Write("debug", $"Could not save the scripted match replay: {e.Message}");
+				}
 
 				server?.ShutdownAndWait();
 				server = null;

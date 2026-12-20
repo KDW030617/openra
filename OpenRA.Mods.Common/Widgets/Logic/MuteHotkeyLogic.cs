@@ -30,6 +30,12 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 
 		protected override bool OnHotkeyActivated(KeyInput e)
 		{
+			ToggleMute();
+			return true;
+		}
+
+		internal static void ToggleMute()
+		{
 			Game.Settings.Sound.Mute ^= true;
 
 			if (Game.Settings.Sound.Mute)
@@ -42,8 +48,6 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 				Game.Sound.UnmuteAudio();
 				TextNotificationsManager.AddFeedbackLine(FluentProvider.GetMessage(AudioUnmuted));
 			}
-
-			return true;
 		}
 	}
 }

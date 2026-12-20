@@ -61,6 +61,9 @@ namespace OpenRA
 		[Desc("Append the world tick and sync hash to a CSV file after each match tick.")]
 		public string SyncTrace;
 
+		[Desc("Record a single local scripted match as a replay and move it to this file when the match ends.")]
+		public string RecordReplay;
+
 		public LaunchArguments(Arguments args)
 		{
 			if (args == null)
@@ -73,12 +76,13 @@ namespace OpenRA
 			if (MaxTicks <= 0)
 				throw new ArgumentException("Launch.MaxTicks must be positive.");
 
+			var isLocalMatch = !string.IsNullOrEmpty(Map) && string.IsNullOrEmpty(URI) && string.IsNullOrEmpty(Connect) && string.IsNullOrEmpty(Replay);
 			if (Episodes is int episodes)
 			{
 				if (episodes <= 0)
 					throw new ArgumentException("Launch.Episodes must be positive.");
 
-				if (string.IsNullOrEmpty(Map) || !string.IsNullOrEmpty(URI) || !string.IsNullOrEmpty(Connect) || !string.IsNullOrEmpty(Replay))
+				if (!isLocalMatch)
 					throw new ArgumentException("Launch.Episodes requires Launch.Map and a local match.");
 
 				if (Seed is not int seed || seed + (long)episodes - 1 > int.MaxValue)
@@ -87,6 +91,9 @@ namespace OpenRA
 				if (!string.IsNullOrEmpty(Benchmark))
 					throw new ArgumentException("Launch.Episodes cannot be combined with Launch.Benchmark.");
 			}
+
+			if (!string.IsNullOrEmpty(RecordReplay) && (!isLocalMatch || Episodes > 1))
+				throw new ArgumentException("Launch.RecordReplay requires Launch.Map and a single local match.");
 		}
 
 		public ConnectionTarget GetConnectEndPoint()

@@ -53,6 +53,12 @@ namespace OpenRA
 		public bool? Airborne { get; init; }
 	}
 
+	public sealed record MatchStructure(string Type, int[] Cell);
+
+	/// <summary>Log-only snapshot of a player's surviving structures and kill statistics when the match ends.</summary>
+	public sealed record MatchFinalState(int StructureCount, IReadOnlyList<MatchStructure> Structures,
+		int BuildingsKilled, int BuildingsDead, int UnitsKilled, int UnitsDead, int ArmyValue, int AssetsValue, int KillsCost, int DeathsCost);
+
 	/// <summary>Evaluation-only per-player statistics, implemented by a player actor trait.</summary>
 	public interface IScriptedMatchStatistics
 	{
@@ -65,6 +71,7 @@ namespace OpenRA
 		int? FirstEnemyBuildingDamageTick { get; }
 		MatchFogAudit FogAudit { get; }
 		MatchTokenAudit TokenAudit { get; }
+		MatchFinalState FinalState { get; }
 	}
 
 	public sealed record MatchPlayerResult(string Slot, string BotType, string Faction, string Outcome)
@@ -82,6 +89,9 @@ namespace OpenRA
 
 		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 		public MatchTokenAudit TokenAudit { get; init; }
+
+		[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+		public MatchFinalState FinalState { get; init; }
 	}
 
 	public sealed record MatchResult(string Map, int Seed, MatchPlayerResult[] Players, string EndReason,

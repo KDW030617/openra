@@ -42,6 +42,20 @@ namespace OpenRA.Mods.Common.Traits
 		public MatchTokenAudit TokenAudit => PolicyTokenAudit.Result(self.Owner);
 		public IReadOnlyList<string> Pending => OwnQueues().SelectMany(q => q.AllQueued()).Select(i => i.Item).ToArray();
 
+		public MatchFinalState FinalState
+		{
+			get
+			{
+				var structures = self.World.Actors
+					.Where(a => a.Owner == self.Owner && a.IsInWorld && !a.IsDead && a.Info.HasTraitInfo<BuildingInfo>())
+					.Select(a => new MatchStructure(a.Info.Name, [a.Location.X, a.Location.Y]))
+					.ToArray();
+				var s = self.TraitOrDefault<PlayerStatistics>();
+				return new MatchFinalState(structures.Length, structures, s?.BuildingsKilled ?? 0, s?.BuildingsDead ?? 0,
+					s?.UnitsKilled ?? 0, s?.UnitsDead ?? 0, s?.ArmyValue ?? 0, s?.AssetsValue ?? 0, s?.KillsCost ?? 0, s?.DeathsCost ?? 0);
+			}
+		}
+
 		public ScriptedMatchStatistics(Actor self)
 		{
 			this.self = self;
@@ -79,6 +93,7 @@ namespace OpenRA.Mods.Common.Traits
 					cancelled.Add(new MatchProducedUnit(tick, item.Item));
 
 			(queued, scratch) = (scratch, queued);
+			StructureLabelLog.Tick(self);
 		}
 
 		void INotifyOtherProduction.UnitProducedByOther(Actor self, Actor producer, Actor produced, string productionType, TypeDictionary init)

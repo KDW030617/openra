@@ -82,13 +82,23 @@ PROC:
 
 		const string MessagesFtl = "bot-duel-external = External Policy\n";
 
+		const string WaterFreeTerrainSet = "water-free";
+
 		// The tileset is chosen by seed modulo the length of this list.
 		static readonly string[] Tilesets = ["TEMPERAT", "SNOW", "DESERT"];
 
-		sealed record Options(int Seed, string OutputDir, int Size, int Players, int Count, bool Duel);
+		// With --terrain-set=water-free the classic TerrainType is chosen by seed modulo the length of this list.
+		static readonly string[] WaterFreeTerrainTypes = ["Plains", "Parks", "Woodlands", "Overgrown", "Rocky", "Mountains"];
+
+		sealed record Options(int Seed, string OutputDir, int Size, int Players, int Count, bool Duel, string TerrainSet);
 
 		sealed record GenerationReport(int Seed, string Tileset, int[] Size, int Players, bool Valid,
-			string[] Reasons, int[][] Spawns, string Directory, bool Duel);
+			string[] Reasons, int[][] Spawns, string Directory, bool Duel, string Terrain, int WaterCells);
+
+		static string Choose(string[] choices, int seed) => choices[(int)(((long)seed % choices.Length + choices.Length) % choices.Length)];
+
+		internal static string TerrainType(string terrainSet, int seed) =>
+			terrainSet == WaterFreeTerrainSet ? Choose(WaterFreeTerrainTypes, seed) : null;
 
 		static Options Parse(string[] args)
 		{
@@ -97,11 +107,18 @@ PROC:
 
 			int size = 96, players = 4, count = 1;
 			var duel = false;
+			string terrainSet = null;
 			foreach (var arg in args.Skip(3))
 			{
 				if (arg == "--duel")
 				{
 					duel = true;
+					continue;
+				}
+
+				if (arg == "--terrain-set=" + WaterFreeTerrainSet)
+				{
+					terrainSet = WaterFreeTerrainSet;
 					continue;
 				}
 
@@ -118,7 +135,7 @@ PROC:
 				}
 			}
 
-			return new Options(seed, args[2], size, players, count, duel);
+			return new Options(seed, args[2], size, players, count, duel, terrainSet);
 		}
 
 		bool IUtilityCommand.ValidateArguments(string[] args)
@@ -126,10 +143,11 @@ PROC:
 			return Parse(args) != null;
 		}
 
-		[Desc("SEED OUTPUT_DIR [--size=96] [--players=4] [--count=1] [--duel]",
+		[Desc("SEED OUTPUT_DIR [--size=96] [--players=4] [--count=1] [--duel] [--terrain-set=water-free]",
 			"Generate free-for-all league maps from the classic generator (4-way rotational symmetry for 4 players). " +
 			"Valid maps are written to OUTPUT_DIR/ffa-<seed>; one JSON report line is printed per seed. " +
-			"--duel writes OUTPUT_DIR/duel-<seed> with optional slots, free faction choice, and no bases for empty slots.")]
+			"--duel writes OUTPUT_DIR/duel-<seed> with optional slots, free faction choice, and no bases for empty slots. " +
+			"--terrain-set=water-free picks a water-free terrain type by seed and rejects maps that still contain water cells.")]
 		void IUtilityCommand.Run(Utility utility, string[] args)
 		{
 			var options = Parse(args);
@@ -149,7 +167,8 @@ PROC:
 
 		static GenerationReport Generate(ModData modData, IEditorMapGeneratorInfo generator, Options options, int seed)
 		{
-			var tileset = Tilesets[(int)(((long)seed % Tilesets.Length + Tilesets.Length) % Tilesets.Length)];
+			var tileset = Choose(Tilesets, seed);
+			var terrain = TerrainType(options.TerrainSet, seed);
 			var args = new MapGenerationArgs
 			{
 				Generator = "classic",
@@ -162,6 +181,9 @@ PROC:
 			args.Options["Seed"] = FieldSaver.FormatValue(seed);
 			args.Options["Players"] = FieldSaver.FormatValue(options.Players);
 			args.Options["Symmetry"] = $"{options.Players}Rotations";
+			if (terrain != null)
+				args.Options["TerrainType"] = terrain;
+
 			var terrainInfo = modData.DefaultTerrainInfo[tileset];
 			foreach (var o in generator.Options)
 			{
@@ -181,6 +203,7 @@ PROC:
 			var reasons = new System.Collections.Generic.List<string>();
 			CPos[] spawns = [];
 			string directory = null;
+			var waterCells = 0;
 			try
 			{
 				var map = generator.Generate(modData, args);
@@ -188,6 +211,10 @@ PROC:
 				builder.Convert(options.Players, options.Duel);
 				reasons.AddRange(builder.Reasons);
 				spawns = builder.Spawns;
+				waterCells = WaterCells(map, terrainInfo);
+				if (terrain != null && waterCells > 0)
+					reasons.Add($"water:{waterCells}");
+
 				if (reasons.Count == 0)
 					directory = Save(map, options, seed);
 			}
@@ -197,7 +224,22 @@ PROC:
 			}
 
 			return new GenerationReport(seed, tileset, [options.Size, options.Size], options.Players, reasons.Count == 0,
-				reasons.ToArray(), spawns.Select(s => new[] { s.X, s.Y }).ToArray(), directory, options.Duel);
+				reasons.ToArray(), spawns.Select(s => new[] { s.X, s.Y }).ToArray(), directory, options.Duel, terrain, waterCells);
+		}
+
+		static int WaterCells(Map map, ITerrainInfo terrainInfo)
+		{
+			var count = 0;
+			foreach (var cell in map.AllCells)
+			{
+				var uv = cell.ToMPos(map);
+				var custom = map.CustomTerrain[uv];
+				var index = custom != byte.MaxValue ? custom : terrainInfo.GetTerrainInfo(map.Tiles[uv]).TerrainType;
+				if (terrainInfo.TerrainTypes[index].Type == "Water")
+					count++;
+			}
+
+			return count;
 		}
 
 		static string Title(Options options, int seed) => options.Duel ? $"Duel League {seed}" : $"FFA League {seed}";
