@@ -71,10 +71,12 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 					if (Paused())
 						return pausedText;
 
-					if (world.ReplayTimestep == 1)
+					if (world.ReplaySpeed == 1000 || (world.ReplaySpeed == 1 && world.ReplayTimestep == 1))
 						return maxSpeedText;
 
-					return speedText.Update(world.Timestep * 100 / world.ReplayTimestep);
+					return speedText.Update(world.ReplaySpeed == 1
+						? world.Timestep * 100 / world.ReplayTimestep
+						: world.ReplaySpeed * 100);
 				};
 			}
 

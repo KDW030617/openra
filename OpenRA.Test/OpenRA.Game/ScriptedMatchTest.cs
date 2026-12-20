@@ -11,6 +11,23 @@ namespace OpenRA.Test
 	sealed class ScriptedMatchTest
 	{
 		[Test]
+		public void PlaybackPreservesFractionalIntervals()
+		{
+			foreach (var speed in new[] { 1, 2, 4, 8, 16, 20, 40 })
+				Assert.That(Enumerable.Range(0, speed).Sum(i => OrderManager.PlaybackInterval(40, speed, i)), Is.EqualTo(40));
+
+			Assert.That(OrderManager.PlaybackInterval(40, 1000, 0), Is.EqualTo(1));
+		}
+
+		[Test]
+		public void SpectatorAcceptsSixteenAndMaximum()
+		{
+			Assert.DoesNotThrow(() => Game.SetScriptedSpectatorSpeed(null, 16));
+			Assert.DoesNotThrow(() => Game.SetScriptedSpectatorSpeed(null, 1000));
+			Assert.Throws<ArgumentOutOfRangeException>(() => Game.SetScriptedSpectatorSpeed(null, 0));
+		}
+
+		[Test]
 		public void ParsesMatchOptions()
 		{
 			var options = new LaunchArguments(new Arguments("Launch.Seed=-1", "Launch.Spectate=true", "Launch.MaxTicks=100"));
@@ -36,6 +53,34 @@ namespace OpenRA.Test
 		{
 			var exception = Assert.Throws<ArgumentException>(() => new LaunchArguments(new Arguments(map, episodes, seed)));
 			Assert.That(exception.Message, Does.Contain(error));
+		}
+
+		[Test]
+		public void RecordReplayAloneEnablesMatchCompletion()
+		{
+			var launch = new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.RecordReplay=a.orarep"));
+			var type = typeof(Game).Assembly.GetType("OpenRA.ScriptedMatch", true);
+			using var match = (IDisposable)Activator.CreateInstance(type, launch, launch.Map, Array.Empty<Order>());
+			Assert.That(match, Has.Property("RecordsResult").True);
+		}
+
+		[TestCase("Launch.URI=openra://127.0.0.1:1234")]
+		[TestCase("Launch.Connect=127.0.0.1:1234")]
+		[TestCase("Launch.Replay=input.orarep")]
+		public void RecordReplayRejectsNonlocalLaunch(string option)
+		{
+			Assert.Throws<ArgumentException>(() =>
+				new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.RecordReplay=a.orarep", option)));
+		}
+
+		[Test]
+		public void RecordReplayRequiresSingleLocalMatch()
+		{
+			var options = new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.Episodes=1", "Launch.Seed=1", "Launch.RecordReplay=a.orarep"));
+			Assert.That(options.RecordReplay, Is.EqualTo("a.orarep"));
+			Assert.Throws<ArgumentException>(() => new LaunchArguments(new Arguments("Launch.RecordReplay=a.orarep")));
+			Assert.Throws<ArgumentException>(() =>
+				new LaunchArguments(new Arguments("Launch.Map=arena", "Launch.Episodes=2", "Launch.Seed=1", "Launch.RecordReplay=a.orarep")));
 		}
 
 		[TestCase("Multi1:rush", "Invalid bot slot")]

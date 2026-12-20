@@ -27,8 +27,11 @@ namespace OpenRA
 		public string Map { get; } = map;
 		public IReadOnlyList<Order> Orders { get; } = orders;
 		public bool LobbyTimedOut => Game.RunTime >= lobbyDeadline;
-		public bool RecordsResult => Launch.Episodes != null || Launch.ResultFile != null || Launch.MaxTicks != null;
+		public bool RecordsResult => Launch.Episodes != null || Launch.ResultFile != null || Launch.MaxTicks != null || ReplayName != null;
 		public int? Seed => Launch.Seed + episode;
+
+		// A unique name keeps the recorder's file in the support directory identifiable.
+		public string ReplayName { get; } = string.IsNullOrEmpty(launch.RecordReplay) ? null : $"scripted-{Guid.NewGuid():N}";
 
 		// Each episode joins the previous server thread before reusing its map validation results.
 		public readonly MapStatusCache MapStatusCache = launch.Episodes != null ? new MapStatusCache(Game.ModData, null, false) : null;
@@ -63,6 +66,24 @@ namespace OpenRA
 		public bool MoveNext()
 		{
 			return ++episode < Launch.Episodes;
+		}
+
+		public void SaveReplay()
+		{
+			if (ReplayName == null)
+				return;
+
+			var mod = Game.ModData.Manifest;
+			var source = Path.Combine(Platform.SupportDir, "Replays", mod.Id, mod.Metadata.Version, ReplayName + ".orarep");
+			if (!File.Exists(source))
+			{
+				Log.Write("debug", $"No replay was recorded for {Launch.RecordReplay}.");
+				return;
+			}
+
+			var target = Path.GetFullPath(Launch.RecordReplay);
+			Directory.CreateDirectory(Path.GetDirectoryName(target));
+			File.Move(source, target, true);
 		}
 
 		public void Trace(World world)
