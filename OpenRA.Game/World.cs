@@ -44,6 +44,7 @@ namespace OpenRA
 		public readonly int Timestep;
 
 		public int ReplayTimestep;
+		public int ReplaySpeed = 1;
 
 		internal readonly OrderManager OrderManager;
 		public Session LobbyInfo => OrderManager.LobbyInfo;

@@ -27,7 +27,7 @@ namespace OpenRA
 		public string Map { get; } = map;
 		public IReadOnlyList<Order> Orders { get; } = orders;
 		public bool LobbyTimedOut => Game.RunTime >= lobbyDeadline;
-		public bool RecordsResult => Launch.Episodes != null || Launch.ResultFile != null || Launch.MaxTicks != null;
+		public bool RecordsResult => Launch.Episodes != null || Launch.ResultFile != null || Launch.MaxTicks != null || ReplayName != null;
 		public int? Seed => Launch.Seed + episode;
 
 		// A unique name keeps the recorder's file in the support directory identifiable.

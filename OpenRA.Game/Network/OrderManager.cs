@@ -201,6 +201,13 @@ namespace OpenRA.Network
 
 		bool IsReadyForNextFrame => GameStarted && pendingOrders.All(p => p.Value.Count > 0);
 
+		// Distribute fractional milliseconds across frames (e.g. 40 ms / 16 alternates 2 and 3).
+		public static int PlaybackInterval(int timestep, int speed, int frame)
+		{
+			var phase = frame % speed;
+			return Math.Max(1, (phase + 1) * timestep / speed - phase * timestep / speed);
+		}
+
 		public int SuggestedTimestep
 		{
 			get
@@ -212,11 +219,12 @@ namespace OpenRA.Network
 					return 1;
 
 				if (World.IsReplay && !IsOutOfSync && NetFrameNumber < ((ReplayConnection)Connection).TickCount)
-					return World.ReplayTimestep;
+					return World.ReplayTimestep == 0 || World.ReplaySpeed == 1 ? World.ReplayTimestep :
+						PlaybackInterval(World.Timestep, World.ReplaySpeed, LocalFrameNumber);
 
 				var spectatorSpeed = Game.GetScriptedSpectatorSpeed(World);
 				if (spectatorSpeed != 1)
-					return Math.Max(World.Timestep / spectatorSpeed, 1);
+					return PlaybackInterval(World.Timestep, spectatorSpeed, LocalFrameNumber);
 
 				if (tickScale != 1f)
 					return Math.Max((int)(tickScale * World.Timestep), 1);

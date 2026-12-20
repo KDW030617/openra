@@ -36,7 +36,7 @@ namespace OpenRA
 
 		public static void SetScriptedSpectatorSpeed(World world, int speed)
 		{
-			if (speed is not (1 or 2 or 4 or 8 or 20 or 40))
+			if (speed is not (1 or 2 or 4 or 8 or 16 or 20 or 40 or 1000))
 				throw new ArgumentOutOfRangeException(nameof(speed));
 
 			if (HasScriptedSpectatorControls(world))
